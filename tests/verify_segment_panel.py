@@ -80,19 +80,14 @@ print("the row appears with the swatch, name, checkbox and counts OK")
 # ---- checkbox shows / hides the silhouette -------------------------------------
 win._goto(20)
 assert win.canvas._mask_item.isVisible(), "the silhouette should be drawn at frame 20"
-# (G154) the row's checkbox is THIS animal's silhouette; the toolbar's Mask hides them all
+# (G154, G248) the row's checkbox is THIS animal's silhouette, and the only switch for it
 item.setCheckState(0, Qt.Unchecked)
 app.processEvents()
-assert not s.animal.shown and not win.canvas._mask_item.isVisible() and win.btn_mask.isChecked()
+assert not s.animal.shown and not win.canvas._mask_item.isVisible()
 win._animal_item(0).setCheckState(0, Qt.Checked)
 app.processEvents()
 assert s.animal.shown and win.canvas._mask_item.isVisible()
-win.btn_mask.setChecked(False)
-app.processEvents()
-assert not win.canvas._mask_item.isVisible() and win._animal_item(0).checkState(0) == Qt.Checked
-win.btn_mask.setChecked(True)
-app.processEvents()
-print("the row's checkbox hides its own silhouette, Mask hides all OK")
+print("the row's checkbox hides / shows its own silhouette OK")
 
 
 def click_check(row):
