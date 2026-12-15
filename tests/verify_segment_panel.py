@@ -19,7 +19,7 @@ sys.path.insert(0, ROOT)
 
 import numpy as np
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox
+from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox, QToolButton
 
 VID = os.path.join(ROOT, "test600.mp4")
 SCRATCH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
@@ -93,6 +93,56 @@ assert not win.canvas._mask_item.isVisible() and win._animal_item(0).checkState(
 win.btn_mask.setChecked(True)
 app.processEvents()
 print("the row's checkbox hides its own silhouette, Mask hides all OK")
+
+
+def click_check(row):
+    """A real mouse click on a LAYERS row's checkbox (its indicator rect, from the tree's own style)."""
+    r = win.layers.visualItemRect(row)
+    opt = QStyleOptionViewItem()
+    win.layers.initViewItemOption(opt)
+    opt.rect = r
+    opt.features |= QStyleOptionViewItem.HasCheckIndicator
+    cr = win.layers.style().subElementRect(QStyle.SE_ItemViewItemCheckIndicator, opt, win.layers)
+    QTest.mouseClick(win.layers.viewport(), Qt.LeftButton, Qt.NoModifier, cr.center())
+    app.processEvents()
+
+
+# ---- (G248) a project saved with the old Mask switch off still draws its silhouettes -----
+# The owner's case (2026-12-15): SAM made the silhouette, LAYERS showed the animal ticked, and
+# nothing was drawn because the control bar's Mask had been switched off and saved with the
+# project. The LAYERS checkbox is now the ONLY silhouette switch.
+import json  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtWidgets import QFileDialog, QStyle, QStyleOptionViewItem  # noqa: E402
+hidden_proj = os.path.join(SCRATCH, "segment_panel_maskoff.kinetrace")
+win._sync_ui_state()
+win.project.save(hidden_proj)
+win.session.dirty = False
+st_path = os.path.join(hidden_proj, "state.json")
+with open(st_path, encoding="utf-8") as fh:
+    st = json.load(fh)
+st.setdefault("tools", {})["show_mask"] = False          # what the owner's project held
+with open(st_path, "w", encoding="utf-8") as fh:
+    json.dump(st, fh)
+_gof = QFileDialog.getOpenFileName
+QFileDialog.getOpenFileName = staticmethod(lambda *a, **k: (os.path.join(hidden_proj, "kinetrace.json"), ""))
+win.act_open_proj.trigger()                              # File > Open Project...
+QFileDialog.getOpenFileName = _gof
+pump(lambda: win.state == READY and win.session is not s, 30, "reopen")
+s = win.session
+win._goto(20)
+app.processEvents()
+assert s.animal is not None and s.animal.shown and win._animal_item(0).checkState(0) == Qt.Checked
+assert win.canvas._mask_item.isVisible(), \
+    "G248: the animal is ticked in LAYERS but its silhouette is not drawn (a saved Mask switch hides it)"
+bar_labels = [b.text() for b in win.findChildren(QToolButton) if b.isVisible()]
+assert "Mask" not in bar_labels, f"G248: the control bar still has a Mask button: {bar_labels}"
+click_check(win._animal_item(0))
+assert not s.animal.shown and not win.canvas._mask_item.isVisible(), "a click on the checkbox hides it"
+click_check(win._animal_item(0))
+assert s.animal.shown and win.canvas._mask_item.isVisible(), "a second click shows it again"
+item = win._animal_item(0)
+print("G248: a project saved with Mask off draws its silhouettes; the checkbox alone hides / shows OK")
 
 # ---- rename by editing the row ---------------------------------------------------
 win._animal_item(0).setText(0, "iguana")
