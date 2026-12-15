@@ -766,7 +766,7 @@ class SettingsDialog(QDialog):
         self.opacity.setRange(5, 90)
         self.opacity.setValue(int(round(opacity * 100)))
         self.opacity.setToolTip("Silhouette overlay opacity")
-        form.addRow("Mask opacity", self.opacity)
+        form.addRow("Silhouette opacity", self.opacity)
         lay.addLayout(form)
         btns = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         btns.accepted.connect(self.accept)
