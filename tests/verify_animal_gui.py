@@ -167,11 +167,13 @@ assert view.contains(c), f"follow did not frame the segment: view {view}, segmen
 print("follow frames the segment OK")
 win.timeline.grab().save(os.path.join(OUT, "animal_timeline.png"))
 win.grab().save(os.path.join(OUT, "animal_gui.png"))
-# mask toggle hides the overlay
-win.btn_mask.setChecked(False)
+# the animal's LAYERS checkbox hides the overlay (G248: the only switch; the Mask button is gone)
+win._animal_item(0).setCheckState(0, Qt.Unchecked)
 pump(0.1)
 assert not win.canvas._mask_item.isVisible()
-win.btn_mask.setChecked(True)
+win._animal_item(0).setCheckState(0, Qt.Checked)
+pump(0.1)
+assert win.canvas._mask_item.isVisible()
 
 # ---- exports (all formats) -----------------------------------------------------
 base = os.path.join(OUT, "gui_export")
