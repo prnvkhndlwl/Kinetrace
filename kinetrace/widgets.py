@@ -790,7 +790,8 @@ class SettingsDialog(QDialog):
         hint = QLabel("SAM 3 weights are gated: request access at huggingface.co/facebook/sam3, "
                       "create a read token in your Hugging Face settings, paste it here. It is "
                       "stored inside this folder (models/hf/token) and sent only to Hugging Face, "
-                      "when the weights download.")
+                      "when the weights download. It is a password: never hand that file, or a copy of "
+                      "the Kinetrace folder that holds it, to someone else.")
         hint.setWordWrap(True)
         hint.setStyleSheet(f"color: {theme.TEXT_DIM};")
         form.addRow("", hint)
@@ -799,7 +800,7 @@ class SettingsDialog(QDialog):
         self.opacity.setRange(5, 90)
         self.opacity.setValue(int(round(opacity * 100)))
         self.opacity.setToolTip("Silhouette overlay opacity")
-        form.addRow("Mask opacity", self.opacity)
+        form.addRow("Silhouette opacity", self.opacity)
         lay.addLayout(form)
         btns = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         btns.accepted.connect(self.accept)

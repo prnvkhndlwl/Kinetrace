@@ -219,7 +219,9 @@ it never checks unless you ask. When you have not checked for 30 days, a note at
 start reminds you (click it to check now; it comes back at most once a week
 until you do) — the reminder only counts days, it does not go online. If there is one, you see what is new, and
 **Update now** installs it (a download cut off by a lost connection resumes where it
-stopped, and a full disk is named as such). Only the program's own files are replaced: your
+stopped, and a full disk is named as such). Before anything is installed, the download is
+compared file by file with the list GitHub publishes for that version; a download that was
+damaged or is not that version is refused and nothing is changed. Only the program's own files are replaced: your
 projects, downloaded models, unsaved-work copies, saved skeletons, the tour's demo
 video and settings are kept. **Restart now** then closes the program (asking first if you have
 unsaved work) and starts the new version; **Later** keeps the version you are running until you
@@ -234,7 +236,10 @@ usual.
 
 **Help → About Kinetrace** shows which version you have, the licence (free for
 any non-commercial use, such as research, teaching and study) and the models
-the program builds on. Kinetrace is developed at biomechLab@CMC.
+the program builds on. It also says when Kinetrace, once installed, uses the internet: only to
+look for and install a new version when you ask, and to download a model the
+first time it is needed. Your videos, points and projects are never sent
+anywhere. Kinetrace is developed at biomechLab@CMC.
 
 ---
 
@@ -477,16 +482,16 @@ dimmed picture is never the frame whose number and markers you see.
   marker), **Segment** (**S**; its **▾** picks the outlining model and ends with
   *Settings…*) and **Pan** (**H**). Only one of these three is on at a time:
   picking one switches the other two off;
-- four switches, explained in [section 14](#14-choosing-the-settings-that-matter):
+- three switches, explained in [section 14](#14-choosing-the-settings-that-matter):
   **Follow** (keeps your points in view while zoomed in; off until you switch
-  it on), **Mask** (shows the silhouettes; off hides every one),
-  **Auto-pause** and **ROI**;
+  it on), **Auto-pause** and **ROI**. (To hide an animal's silhouette, untick
+  its checkbox in LAYERS.)
 - the blue **Track ▶** button that starts the work. Its **▾** arrow chooses
   automatic, semi-automatic or manual (no tracker) work and the point model.
 
 Until a video is open most of the bar is greyed out. The window opens as large
 as your screen allows. On a narrower window the tools and switches give up
-their names **one at a time**, the least-used first (Pan, then ROI, Mask,
+their names **one at a time**, the least-used first (Pan, then ROI,
 Follow, Auto-pause, Segment, and Point last), and show **only their
 icons** — hover over one to see its name and what it does, and widen the window
 to bring the names back. The Track button always keeps its words.
@@ -561,7 +566,17 @@ whichever is faster, so the badge is amber only when there is no usable
 graphics card (or, rarely, when the card measured slower). Hover over the
 badge for the measured times and what that means, or open **Help → System
 Check…**. While tracking, the speed readout starts with GPU or CPU and ends
-with an estimated finish time.
+with the estimated time left (for example *ETA 2 min 05 s*, or *ETA 11 h 05
+min* for a long video on a slow computer). When a run on the CPU still has
+more than 20 minutes to go, a notice says so once per Track press: how long it will take, why,
+and that **X** pauses at any time with everything tracked so far kept — so a
+long run can simply be left running, or paused and continued later.
+
+If a run stops because the memory ran out, the message says **which** memory:
+the graphics card's, or the computer's own (RAM). Close other programs and try
+again; for the point tracker, CoTracker3 (**Track ▾ → Point model**) needs
+much less memory than AllTracker, and for outlines a smaller segmentation model
+(Settings) does.
 
 ---
 
@@ -862,8 +877,8 @@ model) still opens, so you can set those before anything is placed.
 
 Now watch. The video plays forward frame by frame, the markers move with the
 animal, the outline follows it (if you made one), and the timeline fills in from
-left to right. The status bar along the very bottom shows the speed and an
-estimated finish time.
+left to right. The status bar along the very bottom shows the speed and the
+estimated time left.
 
 **You can stop it at any moment:** press **X** or **Space**, or click the blue
 button, which now reads **Pause ■ (X)**. Fix whatever looks wrong (the next
@@ -1126,8 +1141,8 @@ coloured swatch (filled once it has a silhouette, an outline until then; a dot
 inside when its points are kept on its silhouette), its name, a checkbox, and
 its points underneath:
 
-- **the checkbox** shows or hides its silhouette on the video (the **Mask**
-  button in the bottom bar hides every silhouette at once);
+- **the checkbox** shows or hides its silhouette on the video. It is the only
+  switch for it: ticked means the silhouette is drawn;
 - **double-click the name** to rename it — its points are renamed with it, in
   every camera (the timeline rows follow);
 - **right-click it** for the rest: *Rename the animal…*; *Outline it on the
@@ -1767,7 +1782,7 @@ places anything, so looking at a camera can never put a point in it. With **N**
 click switches to that camera **and places the point there**, in one go. The
 segment tool (**S**) and an event whose start you had marked with **E** are put
 down by a switch, so a click meant for one camera's silhouette can never land in
-another. The toggles in the bottom bar (Auto-pause, ROI, Follow, Mask, the
+another. The toggles in the bottom bar (Auto-pause, ROI, Follow, the
 point model, semi-automatic mode) and the *View* settings — marker size, trails,
 the display filter and the like — stay as you set them: they belong to you, not
 to a camera. The selected body part comes along too: select *snout* in one
@@ -2020,7 +2035,7 @@ close it without saving, the program offers to save it for you. The wizard:
    file…** keeps it for other projects (`.klens.json`) —
    worth doing every time, since it stays valid as long as the camera keeps
    the same lens, zoom and resolution. The profile records which checkerboard
-   video it was measured on (name and full path) and the frame numbers of the
+   video it was measured on (its file name) and the frame numbers of the
    boards it used (the report lists them too), so you can always go back and
    look at those frames. Forgot? **File → Export → Lens Profile…**
    saves any camera's profile at any time (however it was made: checkerboard,
@@ -3126,7 +3141,11 @@ A project does **not** contain the video itself, only where the video is on
 disk. Keep the videos beside the project folder, or put them inside it in a
 folder called `videos`, and move the whole lot together: you can move it
 anywhere, even to another computer or operating system, and the program finds
-each video again. If it cannot (or the project holds no path for a video at
+each video again. For a video inside the project folder the project stores only
+its place in that folder; for a video anywhere else it also stores the full path
+on your computer (folder names, which can include your user name). So before you
+hand a project to someone else, move (not copy) its videos into the project folder, open the
+project again and save it. If it cannot (or the project holds no path for a video at
 all), it asks you to point it at each one (*Locate video*). If the video you pick has a different number of
 frames from the one the project remembers, it warns you: that is usually another
 cut or take, and the tracks would sit on the wrong frames.
@@ -3920,15 +3939,15 @@ things: **Annotator (your name)**, recorded on every event and note you add; the
 ask for access at `huggingface.co/facebook/sam3`, create a *read* token in your
 Hugging Face settings, paste it and press **Save token** (it is kept inside the
 program's folder, in `models/hf/token`, and is sent only to Hugging Face when
-the weights download); and **Mask
+the weights download); and **Silhouette
 opacity**, how strongly the silhouette is tinted over the video.
 
 **Marker px** (bottom bar) — how big the markers are drawn. Shrink them when a
 marker hides the very thing you are trying to see.
 
-**Mask** (bottom bar, on by default) — shows or hides every silhouette on the
-video; the checkbox on an animal's row in LAYERS shows or hides just that
-animal's.
+**Showing or hiding a silhouette** — the checkbox on the animal's row in
+LAYERS. Ticked = drawn; unticked = hidden (the silhouette is kept, only not
+drawn). There is no other switch for it.
 
 ### Which point model should I use?
 
@@ -4040,8 +4059,11 @@ all of it on the clipboard for an e-mail or a bug report, and **Open the log
 folder** shows the files if you would rather attach them. If the program closed
 by itself, start it again and open the Error Report: the session marked "did
 NOT end normally" is the one that closed, and the stack dump under it says
-where. Nothing in these files is ever sent anywhere (they can contain the names
-of your video files). The notice appears at most once every ten seconds even
+where. Nothing in these files is ever sent anywhere. In the Error Report's text
+your user folder is written `~` and your user name `<user>`, so that it can go
+into a public bug report; the names of your videos, and of folders outside your
+user folder, are still in it, so read it before you post it. The log files
+themselves are not changed. The notice appears at most once every ten seconds even
 when several errors come together; the log keeps all of them. Two Kinetrace
 windows open at once share the same log without trouble.
 
@@ -4187,7 +4209,7 @@ decimal point, **Enter**, **Delete** — stay with the box.
 **The buttons at the bottom lost their names, or the window does not fit.**
 The window opens sized to your screen. When the bar at the bottom is too
 narrow for every label, the tool buttons give up their names one at a time,
-least-used first (Pan, ROI, Mask, Follow, Auto-pause, Segment, Point), and
+least-used first (Pan, ROI, Follow, Auto-pause, Segment, Point), and
 show only their icons; hover over one to see what it does. The names come back as soon as there is room: widen the window, or hide
 the right panel with **Ctrl+1**. The Track button always keeps its words.
 
@@ -4218,10 +4240,10 @@ exporting.
 
 **Tracking is slow.** Check the bottom bar: if it says CPU rather than a graphics
 card, that is why. Otherwise, high resolution simply costs time. Measured on a
-4K clip with 8 points on a fast NVIDIA card: about 14 frames per second with
-AllTracker, the default, and 32–42 with the CoTracker3 point model (**Track ▾**
-chooses). So 10 000 frames of 4K take about 12 minutes with AllTracker and
-4–5 with CoTracker3; a slower card takes longer. An outline adds its own
+4K clip with 4 points on a fast NVIDIA card: about 13 frames per second with
+AllTracker, the default, and about 23 with the CoTracker3 point model (**Track ▾**
+chooses). So 10 000 frames of 4K take about 13 minutes with AllTracker and
+about 7 with CoTracker3; a slower card takes longer. An outline adds its own
 time on top.
 
 **It tracked only one body part when you wanted all of them (or nothing at all).**

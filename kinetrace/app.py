@@ -11,6 +11,7 @@ from __future__ import annotations
 import contextlib
 import html
 import os
+import re
 import sys
 import time
 import traceback
@@ -208,11 +209,10 @@ HOTKEYS_HTML = f"""
 </table>
 <h3>Animals, silhouettes &amp; skeletons</h3><table>
 <tr><td class=k>LAYERS</td><td>the right panel: each <b>animal</b> with its points under it, then <b>Scene</b> (points of no animal: wand ends, reference markers). <b>＋ Animal</b> makes one; double-click renames (its points follow: "&lt;animal&gt; &lt;part&gt;"); its checkbox shows / hides its silhouette; <b>right-click</b> an animal: outline it (S), keep its points on its silhouette, jump to its first / last silhouette, clear its silhouettes, save its points and bones as a skeleton template, forget its bones, remove it (its points go to Scene, or with it)</td></tr>
-<tr><td class=k>S (or Segment)</td><td>segment tool, for the animal selected in LAYERS (with no animal yet, it makes one): <b>click the animal</b> — its silhouette appears within a second. Shift+click = "not the animal", drag = box around it. Right-click a click marker to remove it. S or Esc when done. Optional: points track without a segment. The ▾ on the Segment button picks the segmentation model; its last entry is Settings (Ctrl+,)</td></tr>
+<tr><td class=k>S (or Segment)</td><td>segment tool, for the animal selected in LAYERS (with no animal yet, it makes one): <b>click the animal</b> — its silhouette appears within a second. Shift+click = "not the animal", drag = box around it. Right-click a click marker to remove it. S or Esc when done. Optional: points track without a segment. The ▾ on the Segment button picks the segmentation model; its last entry is Settings (Ctrl+,: silhouette opacity). Each animal's checkbox in LAYERS shows / hides its silhouette (View menu: midline, bones)</td></tr>
 <tr><td class=k>Track ▶</td><td>with an animal's silhouette in the run (its row selected, or one of its points held on it), a run also segments every frame: the silhouette follows the animal, the crop follows the silhouette, and silhouette landmarks (tail tip, midline, feet) fill in</td></tr>
 <tr><td class=k>Skeleton ▾</td><td>give the selected animal a named landmark set (its points become "&lt;animal&gt; &lt;part&gt;"); select a landmark, press N and click it. Landmarks marked <i>from silhouette</i> need no click — they come from the mask. Bones: select two points of one animal, right-click → Connect them with a bone</td></tr>
 <tr><td class=k>right-click a point</td><td>Data source: track by appearance, or derive from the silhouette (tail tip, midline %, extremities). Switching asks first, because it erases the point's track (Ctrl+Z brings it back). Feet and wing tips are named as seen from above; filmed from below, left and right swap</td></tr>
-<tr><td class=k>Mask</td><td>show / hide every silhouette (View menu: midline, bones; Settings: opacity, model)</td></tr>
 <tr><td class=k>keep on the silhouette</td><td>an animal's points tracked by appearance stay on its silhouette: a point a few pixels off is nudged back; a point that <b>leaves</b> it stops the run at that frame and its track ends there (right-click the animal → Keep its points on its silhouette; a point → "May leave its silhouette" exempts it; Scene points are never held)</td></tr>
 <tr><td class=k>fix a wrong mask</td><td>pause, go to the frame, press S, click again (Shift+click to exclude), press Track — the correction applies from there on</td></tr>
 </table>
@@ -486,6 +486,21 @@ def progress_words(done: int, total: int, unit: str = "frames") -> str:
     return f"{done} of {int(total)} {unit} ({100 * done // int(total)}%)"
 
 
+LONG_RUN_S = 20 * 60        # (G240) a run on the processor with more than this left says so, once
+LONG_RUN_SETTLE = 48        # ... after this many frames, when the measured speed has settled
+
+
+def _eta_text(seconds: float) -> str:
+    """Time left in the Track label: "40 s", "2 min 05 s", and from an hour on "11 h 05 min" (G240: a run on
+    a computer without a usable graphics card read "665 min 00 s")."""
+    total = max(0, int(seconds + 0.5))
+    mins, secs = divmod(total, 60)
+    if mins >= 60:
+        hours, mins = divmod(mins, 60)
+        return f"{hours} h {mins:02d} min"
+    return f"{mins} min {secs:02d} s" if mins else f"{secs} s"
+
+
 def _crash_text(tb: str, hint: str, fallback: str) -> str:
     """A worker's traceback for the user (G54): the hint (or `fallback`) first, the
     last line in the program's words, the full traceback to the error log --
@@ -514,13 +529,30 @@ def _final_error_lines(tb: str) -> str:
     return "\n".join(reversed(out)).lower()
 
 
-def _model_error_hint(tb: str) -> str:
+def _model_error_hint(tb: str, doing: str = "") -> str:
     """Turn a traceback into one actionable sentence for the user. Only the
     final exception line(s) are matched, with specific markers (G104)."""
     low = _final_error_lines(tb)
-    if "out of memory" in low:
-        return ("The GPU ran out of memory. Close other GPU applications (or pick a smaller "
-                "segmentation model in Settings) and try again.")
+    if any(k in low for k in ("out of memory", "not enough memory", "memoryerror", "unable to allocate",
+                              "defaultcpuallocator", "bad_alloc")):
+        # (G241) by CAUSE and by what was running: every case used to read "The GPU ran out of memory ...
+        # pick a smaller segmentation model", also for the point tracker and for the computer's own memory
+        # (whose PyTorch / NumPy endings matched nothing and got no sentence at all)
+        # whole words: "mps" is inside "jumps" / "timestamps", "metal" inside "metallic" (review)
+        card = re.search(r"\b(cuda|mps|gpu|metal)\b", low) is not None
+        where = ("The graphics card ran out of memory" if card
+                 else "The computer ran out of memory (RAM)")
+        if doing == "track":
+            fix = ("Close other programs and try again. If the point model is AllTracker, CoTracker3 "
+                   "(Track ▾ → Point model) needs much less memory.")
+        elif doing == "outline":
+            fix = "Close other programs, or pick a smaller segmentation model in Settings, and try again."
+        elif doing == "both":       # a run of silhouettes (or balls) AND points: either may have been the one
+            fix = ("Close other programs and try again. A smaller segmentation model (Settings) needs less "
+                   "memory; so does CoTracker3 instead of AllTracker for the points (Track ▾ → Point model).")
+        else:
+            fix = "Close other programs and try again."
+        return f"{where}. {fix}"
     if any(k in low for k in ("gatedrepoerror", "401 client error", "403 client error", "gated repo",
                               "is gated", "gated model")):
         return ("The model weights are gated on Hugging Face. Request access to the model, "
@@ -736,7 +768,7 @@ class _SaveWorker(QThread):
 # ui_state entries that belong to the USER (tools, display), not to one camera:
 # carried across a camera switch (I50). Frame, selection and zoom stay per camera.
 GLOBAL_UI_KEYS = ("follow", "autopause", "roi", "track_mode", "after_click", "track_all", "ahead_choice",
-                  "marker_size", "show_mask", "mask_opacity", "show_midline", "show_bones", "seg_backend",
+                  "marker_size", "mask_opacity", "show_midline", "show_bones", "seg_backend",
                   "point_backend", "trail_len", "trail_future", "onion", "loupe", "epipolar", "display_filter",
                   "region_shape", "wand_ends")
 # Track ▾'s run modes (`_track_mode`); "manual" = no tracker, every point clicked by hand (G215)
@@ -1223,7 +1255,7 @@ class MainWindow(QMainWindow):
             lambda _px: self._push_canvas("set_marker_size"))
 
     def _build_tool_buttons(self) -> None:
-        """The labelled tool buttons of the control bar (Follow, Auto-pause, ROI, Point ▾, Segment ▾, Mask, Body,
+        """The labelled tool buttons of the control bar (Follow, Auto-pause, ROI, Point ▾, Segment ▾, Body,
         Pan), each from `_tool_button`."""
         self.btn_follow = self._tool_button(
             "Follow", icons.follow(),
@@ -1319,12 +1351,8 @@ class MainWindow(QMainWindow):
         self._seg_menu.aboutToShow.connect(self._refresh_seg_menu)
         self.btn_animal.setMenu(self._seg_menu)
 
-        self.btn_mask = self._tool_button(
-            "Mask", icons.mask(),
-            "Mask: show / hide the animals' silhouettes (each animal's checkbox in LAYERS hides its own)",
-            checked=True)
-        # the overlay only: no LAYERS row shows the toggle (each animal's own checkbox is `shown`)
-        self.btn_mask.toggled.connect(lambda _on: self._refresh_overlay())
+        # (G248) no Mask button: each animal's LAYERS checkbox (`Animal.shown`) is the ONLY silhouette
+        # switch -- a second, global one hid silhouettes while LAYERS showed the animal ticked
         # (G156) no global Body toggle: holding points on a silhouette is a setting of each animal
         # (its LAYERS menu -> Keep its points on its silhouette), and a point of no animal (Scene)
         # is never held
@@ -1520,7 +1548,6 @@ class MainWindow(QMainWindow):
         tl.addWidget(hairline())
         tl.addSpacing(8)
         tl.addWidget(self.btn_follow)
-        tl.addWidget(self.btn_mask)
         tl.addWidget(self.btn_autopause)
         tl.addWidget(self.btn_roi)
         tl.addStretch(1)
@@ -1539,8 +1566,8 @@ class MainWindow(QMainWindow):
         # least-needed first, only as far as the width requires.
         self._controls = controls
         self._compact_btns = [self.btn_add, self.btn_animal, self.btn_pan, self.btn_follow,
-                              self.btn_mask, self.btn_autopause, self.btn_roi]
-        self._compact_order = [self.btn_pan, self.btn_roi, self.btn_mask, self.btn_follow,
+                              self.btn_autopause, self.btn_roi]
+        self._compact_order = [self.btn_pan, self.btn_roi, self.btn_follow,
                                self.btn_autopause, self.btn_animal, self.btn_add]
         self._compact_icons = [self.btn_prev, self.btn_play, self.btn_next]
         for b in self._compact_icons:
@@ -2436,7 +2463,6 @@ class MainWindow(QMainWindow):
         self.btn_animal.setEnabled(has_video and not tracking)
         if tracking and self.btn_animal.isChecked():
             self.btn_animal.setChecked(False)
-        self.btn_mask.setEnabled(has_video)
         self.btn_skeleton.setEnabled(has_video and not tracking)
         self.btn_new_point.setEnabled(has_video and not tracking)
         self.btn_new_segment.setEnabled(has_video and not tracking)
@@ -3197,7 +3223,7 @@ class MainWindow(QMainWindow):
         from kinetrace.device import cached_device, describe
         sysc = describe() if cached_device() is not None else \
             "(the hardware check has not finished yet: PyTorch is still loading)"
-        return crashlog.report_text() + "\n\n---- System check ----\n" + sysc
+        return crashlog.report_text() + "\n\n---- System check ----\n" + crashlog.redact(sysc)      # (G245)
 
     def _show_error_report(self):
         """Help → Error Report…: what went wrong, with Copy and Open the log
@@ -3216,9 +3242,10 @@ class MainWindow(QMainWindow):
 
         self._text_report("Error report", self._error_report_text(), (760, 480), nowrap=True,
                           extra=("Open the log folder", _open),
-                          note="Nothing is sent anywhere. The report contains file and folder names from this "
-                               "computer (which can include your user name and your video names): read it before "
-                               "you post it somewhere public.")        # (I158)
+                          note="Nothing is sent anywhere. Your user folder is written ~ and your user name "
+                               "<user> in this text (G245); the names of your videos, and of folders outside "
+                               "your user folder, are still in it: read it before you post it somewhere "
+                               "public.")        # (I158)
 
     def _start_menu_here(self) -> bool:
         """The Start menu holds the Kinetrace entry of THIS folder (winapp.py; Windows only)."""
@@ -6160,8 +6187,6 @@ class MainWindow(QMainWindow):
                 self.btn_animal.setChecked(True)
         elif chosen is acts["show_mask"]:
             a.shown = acts["show_mask"].isChecked()     # display state: view.json, not an edit (G154)
-            if a.shown and not self.btn_mask.isChecked():
-                self.btn_mask.setChecked(True)
             self._refresh_point_list()
             self._refresh_overlay()
         elif chosen is acts["hold"]:
@@ -6530,7 +6555,7 @@ class MainWindow(QMainWindow):
                 self.toast.show_message(tb, "error", 12000)
                 QMessageBox.warning(self, "The segmentation model could not be downloaded", tb)
             return
-        hint = _model_error_hint(tb)
+        hint = _model_error_hint(tb, doing="outline")
         self.toast.show_message("Segmentation failed. " + (hint or "Try the click again, or drag a box."),
                                 "error", 10000)
         QMessageBox.critical(self, "Segmentation failed", _crash_text(
@@ -9158,6 +9183,7 @@ class MainWindow(QMainWindow):
         # (G239) the USER's Track press answers a stop notice - never a run's own next pass / camera, which
         # starts a moment after the stop and would take the notice away unread (review)
         self.toast.dismiss_sticky()
+        self._long_run_said = False                  # (G240) one long-run notice per Track PRESS, not per pass of it
         self._update_track_button(every=all_cameras)     # the reason must be about THIS frame (and Shift+T's cameras)
         blocked = getattr(self, "_track_blocked", None)
         if blocked is not None:
@@ -9782,8 +9808,8 @@ class MainWindow(QMainWindow):
 
     def _mask_layers(self, s, f: int, midline: bool = True) -> list:
         """Every segment's silhouette on frame f, each in its colour, with its midline when shown
-        (G149): what `VideoCanvas.set_masks` draws. Empty with the silhouettes switched off."""
-        if s is None or not s.segments or not self.btn_mask.isChecked():
+        (G149): what `VideoCanvas.set_masks` draws. Each animal's LAYERS checkbox alone hides its own (G248)."""
+        if s is None or not s.segments:
             return []
         mid = midline and self.act_show_midline.isChecked()
         # an animal whose LAYERS checkbox is off is not drawn (G154)
@@ -11001,13 +11027,30 @@ class MainWindow(QMainWindow):
             # to the run's own end (a second pass / a bounded run ends before the video does)
             end = int(getattr(self._model_worker, "n_frames", self.n_frames) or self.n_frames)
             remaining = (min(end, self.n_frames) - 1 - head) / max(self._fps_ema, 1e-6)
-            mins, secs = divmod(round(remaining), 60)
-            eta = f"{mins} min {secs:02d} s" if mins else f"{secs} s"
+            eta = _eta_text(remaining)
             mw = self._model_worker
             kind = ("Moving spot · " if mw is not None and getattr(mw, "spots", None) and not mw.specs
                     and mw.animal is None and not mw.balls
                     else f"{self._device_kind} · " if self._device_kind else "")
+            # (G240) once the speed has settled: a long run on the processor says so (Moving spot needs no
+            # graphics card, so it is never the reason there)
+            if head - self._run_start >= LONG_RUN_SETTLE and not kind.startswith("Moving spot"):
+                self._say_long_run(remaining)
             self._track_label.setText(f"{kind}tracking {self._fps_ema:.1f} fps · ETA {eta}")
+
+    def _say_long_run(self, remaining: float) -> None:
+        """(G240) A run on the processor with a long time left says so ONCE per Track press: how long (this
+        pass of the run), why, and what the user can do. A notice only: it never stops, slows or changes a
+        run. "On the processor" is all it claims: a card may exist and have measured slower, or been switched
+        off with KINETRACE_DEVICE (review)."""
+        if getattr(self, "_long_run_said", False) or self._device_kind != "CPU" or remaining < LONG_RUN_S:
+            return
+        self._long_run_said = True
+        self.toast.show_message(
+            f"This will take about <b>{_eta_text(remaining)}</b> at this speed. On this computer the tracker "
+            "runs on the processor (CPU), not on a graphics card, which is much slower (<b>Help → System "
+            "Check</b> says why). You can leave it running: <b>X</b> pauses at any time and everything tracked "
+            "so far is kept. For a result sooner, pause and track a shorter stretch first.", "info", 30000)
 
     def _on_session_chunk(self, i, w0, tracks, vis, conf):
         """(I316, PR B) A re-seed session of the working camera wrote rows: into the session, frames it owns only."""
@@ -11627,7 +11670,12 @@ class MainWindow(QMainWindow):
                 self.toast.show_message("Tracking could not start: " + str(dl_failed), "error", 12000)
                 QMessageBox.warning(self, "A model could not be downloaded", str(dl_failed))
             return
-        hint = _model_error_hint(tb)
+        # (G241, review) by what the run really ran: a Track press also runs the silhouette model (an animal
+        # row, a ball marker), and then the point model is not the one to change
+        w = self.worker
+        outlines = bool(w is not None and (getattr(w, "animal", None) is not None or getattr(w, "balls", None)))
+        points = bool(w is not None and getattr(w, "specs", None))
+        hint = _model_error_hint(tb, doing="both" if outlines and points else "outline" if outlines else "track")
         self.toast.show_message("Tracking stopped. " + (hint or "Everything tracked before it is kept."),
                                 "error", 10000)
         QMessageBox.critical(self, "Tracking stopped", _crash_text(
@@ -11835,7 +11883,6 @@ class MainWindow(QMainWindow):
         st["track_all"] = self.act_track_all.isChecked()
         st["ahead_choice"] = self._ahead_choice                 # (G217) "" = ask
         st["marker_size"] = self.marker_spin.value()
-        st["show_mask"] = self.btn_mask.isChecked()
         st["mask_opacity"] = float(self._mask_opacity)
         st["show_midline"] = self.act_show_midline.isChecked()
         st["show_bones"] = self.act_show_bones.isChecked()
@@ -11858,7 +11905,6 @@ class MainWindow(QMainWindow):
         self.btn_follow.setChecked(bool(st.get("follow", False)))
         self.btn_autopause.setChecked(bool(st.get("autopause", True)))
         self.btn_roi.setChecked(bool(st.get("roi", True)))
-        self.btn_mask.setChecked(bool(st.get("show_mask", True)))
         pb = str(st.get("point_backend", "") or "")
         if pb == "alltracker" and not _alltracker_available():
             pb = "cotracker3"
