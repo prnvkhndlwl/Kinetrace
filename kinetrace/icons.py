@@ -122,22 +122,6 @@ def segment() -> QIcon:
 
 
 @lru_cache(maxsize=None)
-def mask() -> QIcon:
-    """The silhouette overlay: a filled, translucent blob with its outline."""
-    def d(p, c):
-        path = QPainterPath(QPointF(4, 11))
-        path.cubicTo(QPointF(3, 4), QPointF(11, 2), QPointF(14, 6))
-        path.cubicTo(QPointF(18, 9), QPointF(16, 16), QPointF(10, 16.5))
-        path.cubicTo(QPointF(6, 17), QPointF(4.5, 14), QPointF(4, 11))
-        fill = QColor(c)
-        fill.setAlpha(90)
-        p.setBrush(QBrush(fill))
-        p.drawPath(path)
-        p.setBrush(Qt.NoBrush)
-    return _icon(d)
-
-
-@lru_cache(maxsize=None)
 def follow() -> QIcon:
     """Follow: a crosshair reticle."""
     def d(p, c):

@@ -478,16 +478,16 @@ dimmed picture is never the frame whose number and markers you see.
   marker), **Segment** (**S**; its **▾** picks the outlining model and ends with
   *Settings…*) and **Pan** (**H**). Only one of these three is on at a time:
   picking one switches the other two off;
-- four switches, explained in [section 14](#14-choosing-the-settings-that-matter):
+- three switches, explained in [section 14](#14-choosing-the-settings-that-matter):
   **Follow** (keeps your points in view while zoomed in; off until you switch
-  it on), **Mask** (shows the silhouettes; off hides every one),
-  **Auto-pause** and **ROI**;
+  it on), **Auto-pause** and **ROI**. (To hide an animal's silhouette, untick
+  its checkbox in LAYERS.)
 - the blue **Track ▶** button that starts the work. Its **▾** arrow chooses
   automatic, semi-automatic or manual (no tracker) work and the point model.
 
 Until a video is open most of the bar is greyed out. The window opens as large
 as your screen allows. On a narrower window the tools and switches give up
-their names **one at a time**, the least-used first (Pan, then ROI, Mask,
+their names **one at a time**, the least-used first (Pan, then ROI,
 Follow, Auto-pause, Segment, and Point last), and show **only their
 icons** — hover over one to see its name and what it does, and widen the window
 to bring the names back. The Track button always keeps its words.
@@ -1117,8 +1117,8 @@ coloured swatch (filled once it has a silhouette, an outline until then; a dot
 inside when its points are kept on its silhouette), its name, a checkbox, and
 its points underneath:
 
-- **the checkbox** shows or hides its silhouette on the video (the **Mask**
-  button in the bottom bar hides every silhouette at once);
+- **the checkbox** shows or hides its silhouette on the video. It is the only
+  switch for it: ticked means the silhouette is drawn;
 - **double-click the name** to rename it — its points are renamed with it, in
   every camera (the timeline rows follow);
 - **right-click it** for the rest: *Rename the animal…*; *Outline it on the
@@ -1758,7 +1758,7 @@ places anything, so looking at a camera can never put a point in it. With **N**
 click switches to that camera **and places the point there**, in one go. The
 segment tool (**S**) and an event whose start you had marked with **E** are put
 down by a switch, so a click meant for one camera's silhouette can never land in
-another. The toggles in the bottom bar (Auto-pause, ROI, Follow, Mask, the
+another. The toggles in the bottom bar (Auto-pause, ROI, Follow, the
 point model, semi-automatic mode) and the *View* settings — marker size, trails,
 the display filter and the like — stay as you set them: they belong to you, not
 to a camera. The selected body part comes along too: select *snout* in one
@@ -3910,15 +3910,15 @@ things: **Annotator (your name)**, recorded on every event and note you add; the
 ask for access at `huggingface.co/facebook/sam3`, create a *read* token in your
 Hugging Face settings, paste it and press **Save token** (it is kept inside the
 program's folder, in `models/hf/token`, and is sent only to Hugging Face when
-the weights download); and **Mask
+the weights download); and **Silhouette
 opacity**, how strongly the silhouette is tinted over the video.
 
 **Marker px** (bottom bar) — how big the markers are drawn. Shrink them when a
 marker hides the very thing you are trying to see.
 
-**Mask** (bottom bar, on by default) — shows or hides every silhouette on the
-video; the checkbox on an animal's row in LAYERS shows or hides just that
-animal's.
+**Showing or hiding a silhouette** — the checkbox on the animal's row in
+LAYERS. Ticked = drawn; unticked = hidden (the silhouette is kept, only not
+drawn). There is no other switch for it.
 
 ### Which point model should I use?
 
@@ -4177,7 +4177,7 @@ decimal point, **Enter**, **Delete** — stay with the box.
 **The buttons at the bottom lost their names, or the window does not fit.**
 The window opens sized to your screen. When the bar at the bottom is too
 narrow for every label, the tool buttons give up their names one at a time,
-least-used first (Pan, ROI, Mask, Follow, Auto-pause, Segment, Point), and
+least-used first (Pan, ROI, Follow, Auto-pause, Segment, Point), and
 show only their icons; hover over one to see what it does. The names come back as soon as there is room: widen the window, or hide
 the right panel with **Ctrl+1**. The Track button always keeps its words.
 
