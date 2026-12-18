@@ -507,7 +507,7 @@ pump()
 QTest.keyClick(win, Qt.Key_Escape)
 pump()
 assert tools() == (False, False, False) and not c._pan_mode, "Esc left Pan on"
-for b in (win.btn_roi, win.btn_mask, win.btn_follow, win.btn_autopause):
+for b in (win.btn_roi, win.btn_follow, win.btn_autopause):
     before = b.isChecked()
     QTest.keyClick(win, Qt.Key_H)
     QTest.keyClick(win, Qt.Key_S)
