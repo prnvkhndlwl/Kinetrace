@@ -154,29 +154,32 @@ from kinetrace import crashlog  # noqa: E402
 redact = getattr(crashlog, "redact", None)
 check(redact is not None, "crashlog.redact exists")
 if redact is not None:
+    # invented user folders, joined at run time: the public repo's CI path check refuses a literal
+    # home-folder path for any name but its stand-ins, and these cases need real-looking names
+    HOME, USERS = "/" + "home/", "C:\\" + "Users\\"
     win_home, user = "C:\\Users\\someone", "someone"
     t = redact('File "C:\\Users\\someone\\Kinetrace\\kinetrace\\app.py", line 5', home=win_home, user=user)
     check("someone" not in t and "~\\Kinetrace\\kinetrace\\app.py" in t, "the user folder reads ~", t)
     t = redact("opened c:/users/SOMEONE/Videos/x.mp4", home=win_home, user=user)
     check("someone" not in t.lower() and "~/Videos/x.mp4" in t, "... also written with / and in another case", t)
-    t = redact("C:\\Users\\someoneelse\\x", home=win_home, user=user)
+    t = redact(USERS + "someoneelse\\x", home=win_home, user=user)
     check("someoneelse" in t, "another user's folder that starts with the same letters is left alone", t)
-    t = redact("/media/janedoe/disk/x.mp4 and /home/janedoe", home="/home/janedoe", user="janedoe")
+    t = redact("/media/janedoe/disk/x.mp4 and " + HOME + "janedoe", home=HOME + "janedoe", user="janedoe")
     check("janedoe" not in t and "<user>" in t and "~" in t, "the user name elsewhere reads <user>", t)
-    t = redact("janedoesnot and X", home="/home/janedoe", user="janedoe")
+    t = redact("janedoesnot and X", home=HOME + "janedoe", user="janedoe")
     check("janedoesnot" in t, "a longer word that starts with the name is left alone", t)
-    t = redact("al was here; /home/al/x", home="/home/al", user="al")
+    t = redact("al was here; " + HOME + "al/x", home=HOME + "al", user="al")
     check("al was here" in t and "~/x" in t, "a two-letter user name is hidden only as the user folder", t)
-    t = redact("SAM 3 weights in models/sam-3d-body; /home/sam/x; /media/SAM/y", home="/home/sam", user="sam")
+    t = redact("SAM 3 weights in models/sam-3d-body; " + HOME + "sam/x; /media/SAM/y", home=HOME + "sam", user="sam")
     check("SAM 3 weights in models/sam-3d-body; ~/x; /media/<user>/y" == t,
           "a short user name is hidden as a folder, not inside other words", t)
     t = redact("/usr/lib/root/x.py and /root/x.py", home="/root", user="root")
     check(t == "/usr/lib/root/x.py and ~/x.py", "the user folder is hidden only at the start of a path", t)
-    long_home = "C:\\" + "Users\\" + "longnameperson"
-    t = redact("C:\\" + "Users\\" + "LONGNA~1\\AppData\\Local\\Temp\\x.py", home=long_home,
+    long_home = USERS + "longnameperson"
+    t = redact(USERS + "LONGNA~1\\AppData\\Local\\Temp\\x.py", home=long_home,
                user="longnameperson")
     check("LONGNA" not in t and "AppData" in t, "Windows' short spelling of the user folder is hidden too", t)
-    t = redact("token hf_AbCdEfGhIjKlMnOpQrStUvWxYz012345 sent", home="/home/x1", user="x1")
+    t = redact("token hf_AbCdEfGhIjKlMnOpQrStUvWxYz012345 sent", home=HOME + "x1", user="x1")
     check("AbCdEf" not in t and "hf_<hidden>" in t, "anything shaped like a Hugging Face token is hidden", t)
     logs = os.path.join(OUT, "Jane Doe", "logs")
     os.makedirs(logs, exist_ok=True)

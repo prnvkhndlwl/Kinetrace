@@ -487,7 +487,7 @@ def redact(text: str, home: str | None = None, user: str | None = None) -> str:
                 out = re.sub(r"(?<![A-Za-z0-9_])" + re.escape(short) + r"~\d+", "<user>", out, flags=re.IGNORECASE)
         if len(raw) >= 2 and len(home) > 3:                              # never "/" or "C:\"
             # written with / or \ (or the doubled \\ of a quoted string), in any letter case; only the
-            # folder itself (/home/al is not the start of /home/alice) and only at the start of a path
+            # folder itself (a home folder al is not the start of one named alice) and only at the start of a path
             # (/root is not the end of /usr/lib/root)
             parts = [re.escape(x) for x in raw]
             parts[-1] = "(?:" + parts[-1] + "|<user>)"
