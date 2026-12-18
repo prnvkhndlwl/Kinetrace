@@ -219,7 +219,9 @@ it never checks unless you ask. When you have not checked for 30 days, a note at
 start reminds you (click it to check now; it comes back at most once a week
 until you do) — the reminder only counts days, it does not go online. If there is one, you see what is new, and
 **Update now** installs it (a download cut off by a lost connection resumes where it
-stopped, and a full disk is named as such). Only the program's own files are replaced: your
+stopped, and a full disk is named as such). Before anything is installed, the download is
+compared file by file with the list GitHub publishes for that version; a download that was
+damaged or is not that version is refused and nothing is changed. Only the program's own files are replaced: your
 projects, downloaded models, unsaved-work copies, saved skeletons, the tour's demo
 video and settings are kept. **Restart now** then closes the program (asking first if you have
 unsaved work) and starts the new version; **Later** keeps the version you are running until you
@@ -234,7 +236,10 @@ usual.
 
 **Help → About Kinetrace** shows which version you have, the licence (free for
 any non-commercial use, such as research, teaching and study) and the models
-the program builds on. Kinetrace is developed at biomechLab@CMC.
+the program builds on. It also says when Kinetrace, once installed, uses the internet: only to
+look for and install a new version when you ask, and to download a model the
+first time it is needed. Your videos, points and projects are never sent
+anywhere. Kinetrace is developed at biomechLab@CMC.
 
 ---
 
@@ -397,7 +402,7 @@ The rest of this section describes the same parts in more detail.
 ```
  File  Edit  View  3D  Body  Help                         ← the menus
 ┌────────────────────────────────────────────────────┬──────────────────────┐
-│ 1 Open video ✓ › 2 Segment › 3 Skeleton › 4 Track  │ Layers               │
+│ 1 Open video ✓ › 2 Click a point › 3 Track         │ Layers               │
 ├────────────────────────────────────────────────────┤ CAMERAS  + Add video │
 │                                                    │ cam1 (reference)     │
 │                                                    │ offset 0.000 ▲▼      │
@@ -427,14 +432,15 @@ menu, the entries that need something you have not done yet — a second camera,
 a calibration — mostly stay clickable and tell you what is missing when you
 click them.
 
-**The strip under the menus** is a four-step checklist: *1 Open video → 2
-Segment the animal → 3 Skeleton / landmarks → 4 Track*. Steps 2 and 3 are
-marked *optional*, because they are. Finished steps get a tick, and the step
-outlined as next is **Track** as soon as a video is open. Click a step to do
-it: 1 opens a video, 2 switches on the Segment tool, 3 opens the list of
-skeletons, and 4 **starts tracking**. Text to the right of the four steps,
-after the dividing line and marked ⓘ, is a hint about what to do next — it is
-advice, not a fifth step. The strip hides itself once something has been
+**The strip under the menus** is a three-step checklist: *1 Open video → 2
+Click a point → 3 Track*. That is the whole of a first project: open a video,
+click the spot you want followed, press Track. Finished steps get a tick, and
+the first step not yet done is outlined as next. Click a step to do it: 1
+opens a video, 2 switches on the Point tool (the next click on the video
+places a point), and 3 **starts tracking**. Outlining the whole animal (**S**)
+and the ready-made skeletons are optional extras; the hint names them once you
+have a point. Text to the right of the three steps, after the dividing line and
+marked ⓘ, is a hint about what to do next — it is advice, not a fourth step. The strip hides itself once something has been
 tracked; you can also close it with **×**, and **View → Getting started
 strip** brings it back.
 
@@ -476,16 +482,16 @@ dimmed picture is never the frame whose number and markers you see.
   marker), **Segment** (**S**; its **▾** picks the outlining model and ends with
   *Settings…*) and **Pan** (**H**). Only one of these three is on at a time:
   picking one switches the other two off;
-- four switches, explained in [section 14](#14-choosing-the-settings-that-matter):
+- three switches, explained in [section 14](#14-choosing-the-settings-that-matter):
   **Follow** (keeps your points in view while zoomed in; off until you switch
-  it on), **Mask** (shows the silhouettes; off hides every one),
-  **Auto-pause** and **ROI**;
+  it on), **Auto-pause** and **ROI**. (To hide an animal's silhouette, untick
+  its checkbox in LAYERS.)
 - the blue **Track ▶** button that starts the work. Its **▾** arrow chooses
   automatic, semi-automatic or manual (no tracker) work and the point model.
 
 Until a video is open most of the bar is greyed out. The window opens as large
 as your screen allows. On a narrower window the tools and switches give up
-their names **one at a time**, the least-used first (Pan, then ROI, Mask,
+their names **one at a time**, the least-used first (Pan, then ROI,
 Follow, Auto-pause, Segment, and Point last), and show **only their
 icons** — hover over one to see its name and what it does, and widen the window
 to bring the names back. The Track button always keeps its words.
@@ -560,7 +566,17 @@ whichever is faster, so the badge is amber only when there is no usable
 graphics card (or, rarely, when the card measured slower). Hover over the
 badge for the measured times and what that means, or open **Help → System
 Check…**. While tracking, the speed readout starts with GPU or CPU and ends
-with an estimated finish time.
+with the estimated time left (for example *ETA 2 min 05 s*, or *ETA 11 h 05
+min* for a long video on a slow computer). When a run on the CPU still has
+more than 20 minutes to go, a notice says so once per Track press: how long it will take, why,
+and that **X** pauses at any time with everything tracked so far kept — so a
+long run can simply be left running, or paused and continued later.
+
+If a run stops because the memory ran out, the message says **which** memory:
+the graphics card's, or the computer's own (RAM). Close other programs and try
+again; for the point tracker, CoTracker3 (**Track ▾ → Point model**) needs
+much less memory than AllTracker, and for outlines a smaller segmentation model
+(Settings) does.
 
 ---
 
@@ -570,7 +586,10 @@ Work through this once with a short, easy clip before using a clip that matters.
 
 ### Step 1 — Open the video
 
-**File → Open Video…** (or **Ctrl+O**). Pick your file. If the video or
+**File → Open Video…** (or **Ctrl+O**). Pick your file. Or **drag the video
+file from a folder and let it go over the Kinetrace window**: it opens the same
+way (a project folder dropped on the window opens as a project; drop one thing
+at a time). If the video or
 project already open has unsaved changes, you are asked first, as when you
 close the program: **Save**, **Discard** (drop them) or **Cancel** (open
 nothing). Open Project, Open Folder of Videos and Recover Unsaved Work ask the
@@ -605,6 +624,11 @@ behind anything. That is usually not frame 0. Move around with:
 - the **frame box** at the bottom left — type a number and press Enter.
 
 Everything you do next happens on this frame.
+
+> **The shortest way, if you only want one spot followed:** skip steps 3 and 4.
+> On a video with nothing on it yet, **click the spot on the animal** — that
+> first click places your first point (Ctrl+Z takes it back) — and press
+> **Track**. For every further point press **N** first, then click.
 
 ### Step 3 — Outline the animal
 
@@ -713,7 +737,9 @@ notice to move it. You can always move points later by dragging them in LAYERS
 > that is already in the list, a plain click without **N** does the same job:
 > it puts the landmark selected in the list on the frame you are on (that is
 > also how you correct it later — see section 7). With nothing selected, a
-> plain click does nothing at all. If you change your mind after pressing
+> plain click does nothing at all — with one exception: on a video that has no
+> point and no animal yet, your very first click places the first point, so
+> you can start without knowing **N**. If you change your mind after pressing
 > **N**, press **Esc**.
 >
 > Do not select a name with a **dotted** square before pressing **N**: those
@@ -851,8 +877,8 @@ model) still opens, so you can set those before anything is placed.
 
 Now watch. The video plays forward frame by frame, the markers move with the
 animal, the outline follows it (if you made one), and the timeline fills in from
-left to right. The status bar along the very bottom shows the speed and an
-estimated finish time.
+left to right. The status bar along the very bottom shows the speed and the
+estimated time left.
 
 **You can stop it at any moment:** press **X** or **Space**, or click the blue
 button, which now reads **Pause ■ (X)**. Fix whatever looks wrong (the next
@@ -1115,8 +1141,8 @@ coloured swatch (filled once it has a silhouette, an outline until then; a dot
 inside when its points are kept on its silhouette), its name, a checkbox, and
 its points underneath:
 
-- **the checkbox** shows or hides its silhouette on the video (the **Mask**
-  button in the bottom bar hides every silhouette at once);
+- **the checkbox** shows or hides its silhouette on the video. It is the only
+  switch for it: ticked means the silhouette is drawn;
 - **double-click the name** to rename it — its points are renamed with it, in
   every camera (the timeline rows follow);
 - **right-click it** for the rest: *Rename the animal…*; *Outline it on the
@@ -1756,7 +1782,7 @@ places anything, so looking at a camera can never put a point in it. With **N**
 click switches to that camera **and places the point there**, in one go. The
 segment tool (**S**) and an event whose start you had marked with **E** are put
 down by a switch, so a click meant for one camera's silhouette can never land in
-another. The toggles in the bottom bar (Auto-pause, ROI, Follow, Mask, the
+another. The toggles in the bottom bar (Auto-pause, ROI, Follow, the
 point model, semi-automatic mode) and the *View* settings — marker size, trails,
 the display filter and the like — stay as you set them: they belong to you, not
 to a camera. The selected body part comes along too: select *snout* in one
@@ -2009,7 +2035,7 @@ close it without saving, the program offers to save it for you. The wizard:
    file…** keeps it for other projects (`.klens.json`) —
    worth doing every time, since it stays valid as long as the camera keeps
    the same lens, zoom and resolution. The profile records which checkerboard
-   video it was measured on (name and full path) and the frame numbers of the
+   video it was measured on (its file name) and the frame numbers of the
    boards it used (the report lists them too), so you can always go back and
    look at those frames. Forgot? **File → Export → Lens Profile…**
    saves any camera's profile at any time (however it was made: checkerboard,
@@ -2858,7 +2884,8 @@ calibration switches the first one on.
   where that spot can be in the other cameras (a dashed "?" ring marks the spot;
   **Esc** clears it). A plain click with no body part selected places nothing
   either, and says so on the video: press **N** to add a point, or select one in
-  LAYERS first.
+  LAYERS first. (The one exception: on a video with no point and no animal at
+  all, the first plain click places the first point.)
 - **Snapping.** Right-click the part → **Snap to the other cameras' rays here** moves it
   there for you (the nearest point on one line, the crossing of two or more),
   marks the frame hand-placed, and Track re-seeds from it — that is how a
@@ -3114,7 +3141,11 @@ A project does **not** contain the video itself, only where the video is on
 disk. Keep the videos beside the project folder, or put them inside it in a
 folder called `videos`, and move the whole lot together: you can move it
 anywhere, even to another computer or operating system, and the program finds
-each video again. If it cannot (or the project holds no path for a video at
+each video again. For a video inside the project folder the project stores only
+its place in that folder; for a video anywhere else it also stores the full path
+on your computer (folder names, which can include your user name). So before you
+hand a project to someone else, move (not copy) its videos into the project folder, open the
+project again and save it. If it cannot (or the project holds no path for a video at
 all), it asks you to point it at each one (*Locate video*). If the video you pick has a different number of
 frames from the one the project remembers, it warns you: that is usually another
 cut or take, and the tracks would sit on the wrong frames.
@@ -3915,15 +3946,15 @@ things: **Annotator (your name)**, recorded on every event and note you add; the
 ask for access at `huggingface.co/facebook/sam3`, create a *read* token in your
 Hugging Face settings, paste it and press **Save token** (it is kept inside the
 program's folder, in `models/hf/token`, and is sent only to Hugging Face when
-the weights download); and **Mask
+the weights download); and **Silhouette
 opacity**, how strongly the silhouette is tinted over the video.
 
 **Marker px** (bottom bar) — how big the markers are drawn. Shrink them when a
 marker hides the very thing you are trying to see.
 
-**Mask** (bottom bar, on by default) — shows or hides every silhouette on the
-video; the checkbox on an animal's row in LAYERS shows or hides just that
-animal's.
+**Showing or hiding a silhouette** — the checkbox on the animal's row in
+LAYERS. Ticked = drawn; unticked = hidden (the silhouette is kept, only not
+drawn). There is no other switch for it.
 
 ### Which point model should I use?
 
@@ -4035,8 +4066,11 @@ all of it on the clipboard for an e-mail or a bug report, and **Open the log
 folder** shows the files if you would rather attach them. If the program closed
 by itself, start it again and open the Error Report: the session marked "did
 NOT end normally" is the one that closed, and the stack dump under it says
-where. Nothing in these files is ever sent anywhere (they can contain the names
-of your video files). The notice appears at most once every ten seconds even
+where. Nothing in these files is ever sent anywhere. In the Error Report's text
+your user folder is written `~` and your user name `<user>`, so that it can go
+into a public bug report; the names of your videos, and of folders outside your
+user folder, are still in it, so read it before you post it. The log files
+themselves are not changed. The notice appears at most once every ten seconds even
 when several errors come together; the log keeps all of them. Two Kinetrace
 windows open at once share the same log without trouble.
 
@@ -4184,7 +4218,7 @@ decimal point, **Enter**, **Delete** — stay with the box.
 **The buttons at the bottom lost their names, or the window does not fit.**
 The window opens sized to your screen. When the bar at the bottom is too
 narrow for every label, the tool buttons give up their names one at a time,
-least-used first (Pan, ROI, Mask, Follow, Auto-pause, Segment, Point), and
+least-used first (Pan, ROI, Follow, Auto-pause, Segment, Point), and
 show only their icons; hover over one to see what it does. The names come back as soon as there is room: widen the window, or hide
 the right panel with **Ctrl+1**. The Track button always keeps its words.
 
@@ -4407,7 +4441,7 @@ view keys work. Hover over any button or menu entry to see what it does.
 | **N** | arm the crosshair — the next click places a point |
 | click (armed) | place a point, or continue the selected one where it has no data |
 | drag a circle (armed) | track a whole region as one point |
-| click (not armed) | place the point selected in the list here, by hand (on or right beside the ◇: exactly at the ◇); nothing selected = nothing placed (a click on a marker just selects that point). Two quick clicks are two clicks, so frame-by-frame digitizing never loses one. A landmark derived from the outline is placed the same way, and tracking the outline again keeps your click |
+| click (not armed) | place the point selected in the list here, by hand (on or right beside the ◇: exactly at the ◇); nothing selected = nothing placed (a click on a marker just selects that point), except on a video with no point and no animal yet, where the first click places the first point. Two quick clicks are two clicks, so frame-by-frame digitizing never loses one. A landmark derived from the outline is placed the same way, and tracking the outline again keeps your click |
 | **＋ Point** (LAYERS) | a point with no position yet, in the selected animal (else in Scene), selected — and in every camera's list |
 | **＋ Animal** (LAYERS) | a new animal with no silhouette yet, selected; give it points (**N** + click, or drag points onto it) and, if you like, outline it with **S** |
 | drag points in LAYERS | onto another animal (or one of its points), or onto Scene: they move there and are renamed "*animal part*" in every camera (one Ctrl+Z step) |
