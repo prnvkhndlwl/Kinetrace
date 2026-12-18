@@ -536,7 +536,7 @@ else:
         with crashlog._shared_lock(_lock):
             waited = time.perf_counter() - t0
         # by the clock (X53): one last pause can overrun the second, a busy CI Mac's 20 counted tries took 3 s
-        assert 0.9 < waited < 2.0, f"given up after about 1 s by the clock, waited {waited:.1f} s"
+        assert 0.9 < waited < 2.5, f"given up after about 1 s by the clock, waited {waited:.1f} s"
     finally:
         crashlog._LOCK_WAIT = saved_wait
         holder.kill()

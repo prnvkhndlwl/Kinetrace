@@ -326,7 +326,8 @@ try:
         waited, err = time.perf_counter() - t0, str(e)
     gave_up = not err and 0.5 < waited < 3.0 and _fake.LOCK_UN not in calls
     # (X53) a busy computer's short sleeps run long (a CI Mac: 20 x 0.05 s took 3 s): the wait is by the clock,
-    # so a 3x slow sleep still gives up after about the second (counting tries took 3 s here, 30 s in the app)
+    # so a 3x slow sleep still gives up after about the second (counting 20 tries took 3 s with these sleeps; the
+    # app's 200 tries, 30 s)
     _real_time = crashlog.time
     crashlog.time = types.SimpleNamespace(monotonic=_real_time.monotonic,
                                           sleep=lambda s: _real_time.sleep(3 * s))
@@ -336,6 +337,7 @@ try:
             slow_waited = time.perf_counter() - t0
     finally:
         crashlog.time = _real_time
+    slow_gave_up = 0.9 < slow_waited < 1.5 and _fake.LOCK_UN not in calls
     held["on"], calls[:] = False, []
     with crashlog._shared_lock(_lockfile):
         got = list(calls)
@@ -356,7 +358,7 @@ finally:
     else:
         crashlog._LOCK_WAIT = _saved[2]
 assert gave_up, f"Mac / Linux: a held log lock is given up after the wait: waited {waited:.1f} s {err}"
-assert slow_waited < 1.5, f"slow sleeps (a busy computer) do not stretch the wait: {slow_waited:.1f} s, not ~1 s"
+assert slow_gave_up, f"slow sleeps (a busy computer) do not stretch the wait: {slow_waited:.1f} s, not ~1 s"
 assert got == [_fake.LOCK_EX | _fake.LOCK_NB] and released, (got, calls)
 assert no_locks_wait < 0.3, f"a file system without locks is not waited on: {no_locks_wait:.1f} s"
 print(f"Mac / Linux (emulated): a held log lock is given up after {waited:.1f} s (1 s by the clock), a free one "
