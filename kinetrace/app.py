@@ -208,11 +208,10 @@ HOTKEYS_HTML = f"""
 </table>
 <h3>Animals, silhouettes &amp; skeletons</h3><table>
 <tr><td class=k>LAYERS</td><td>the right panel: each <b>animal</b> with its points under it, then <b>Scene</b> (points of no animal: wand ends, reference markers). <b>＋ Animal</b> makes one; double-click renames (its points follow: "&lt;animal&gt; &lt;part&gt;"); its checkbox shows / hides its silhouette; <b>right-click</b> an animal: outline it (S), keep its points on its silhouette, jump to its first / last silhouette, clear its silhouettes, save its points and bones as a skeleton template, forget its bones, remove it (its points go to Scene, or with it)</td></tr>
-<tr><td class=k>S (or Segment)</td><td>segment tool, for the animal selected in LAYERS (with no animal yet, it makes one): <b>click the animal</b> — its silhouette appears within a second. Shift+click = "not the animal", drag = box around it. Right-click a click marker to remove it. S or Esc when done. Optional: points track without a segment. The ▾ on the Segment button picks the segmentation model; its last entry is Settings (Ctrl+,)</td></tr>
+<tr><td class=k>S (or Segment)</td><td>segment tool, for the animal selected in LAYERS (with no animal yet, it makes one): <b>click the animal</b> — its silhouette appears within a second. Shift+click = "not the animal", drag = box around it. Right-click a click marker to remove it. S or Esc when done. Optional: points track without a segment. The ▾ on the Segment button picks the segmentation model; its last entry is Settings (Ctrl+,: silhouette opacity). Each animal's checkbox in LAYERS shows / hides its silhouette (View menu: midline, bones)</td></tr>
 <tr><td class=k>Track ▶</td><td>with an animal's silhouette in the run (its row selected, or one of its points held on it), a run also segments every frame: the silhouette follows the animal, the crop follows the silhouette, and silhouette landmarks (tail tip, midline, feet) fill in</td></tr>
 <tr><td class=k>Skeleton ▾</td><td>give the selected animal a named landmark set (its points become "&lt;animal&gt; &lt;part&gt;"); select a landmark, press N and click it. Landmarks marked <i>from silhouette</i> need no click — they come from the mask. Bones: select two points of one animal, right-click → Connect them with a bone</td></tr>
 <tr><td class=k>right-click a point</td><td>Data source: track by appearance, or derive from the silhouette (tail tip, midline %, extremities). Switching asks first, because it erases the point's track (Ctrl+Z brings it back). Feet and wing tips are named as seen from above; filmed from below, left and right swap</td></tr>
-<tr><td class=k>Mask</td><td>show / hide every silhouette (View menu: midline, bones; Settings: opacity, model)</td></tr>
 <tr><td class=k>keep on the silhouette</td><td>an animal's points tracked by appearance stay on its silhouette: a point a few pixels off is nudged back; a point that <b>leaves</b> it stops the run at that frame and its track ends there (right-click the animal → Keep its points on its silhouette; a point → "May leave its silhouette" exempts it; Scene points are never held)</td></tr>
 <tr><td class=k>fix a wrong mask</td><td>pause, go to the frame, press S, click again (Shift+click to exclude), press Track — the correction applies from there on</td></tr>
 </table>
@@ -736,7 +735,7 @@ class _SaveWorker(QThread):
 # ui_state entries that belong to the USER (tools, display), not to one camera:
 # carried across a camera switch (I50). Frame, selection and zoom stay per camera.
 GLOBAL_UI_KEYS = ("follow", "autopause", "roi", "track_mode", "after_click", "track_all", "ahead_choice",
-                  "marker_size", "show_mask", "mask_opacity", "show_midline", "show_bones", "seg_backend",
+                  "marker_size", "mask_opacity", "show_midline", "show_bones", "seg_backend",
                   "point_backend", "trail_len", "trail_future", "onion", "loupe", "epipolar", "display_filter",
                   "region_shape", "wand_ends")
 # Track ▾'s run modes (`_track_mode`); "manual" = no tracker, every point clicked by hand (G215)
@@ -1220,7 +1219,7 @@ class MainWindow(QMainWindow):
             lambda _px: self._push_canvas("set_marker_size"))
 
     def _build_tool_buttons(self) -> None:
-        """The labelled tool buttons of the control bar (Follow, Auto-pause, ROI, Point ▾, Segment ▾, Mask, Body,
+        """The labelled tool buttons of the control bar (Follow, Auto-pause, ROI, Point ▾, Segment ▾, Body,
         Pan), each from `_tool_button`."""
         self.btn_follow = self._tool_button(
             "Follow", icons.follow(),
@@ -1316,12 +1315,8 @@ class MainWindow(QMainWindow):
         self._seg_menu.aboutToShow.connect(self._refresh_seg_menu)
         self.btn_animal.setMenu(self._seg_menu)
 
-        self.btn_mask = self._tool_button(
-            "Mask", icons.mask(),
-            "Mask: show / hide the animals' silhouettes (each animal's checkbox in LAYERS hides its own)",
-            checked=True)
-        # the overlay only: no LAYERS row shows the toggle (each animal's own checkbox is `shown`)
-        self.btn_mask.toggled.connect(lambda _on: self._refresh_overlay())
+        # (G248) no Mask button: each animal's LAYERS checkbox (`Animal.shown`) is the ONLY silhouette
+        # switch -- a second, global one hid silhouettes while LAYERS showed the animal ticked
         # (G156) no global Body toggle: holding points on a silhouette is a setting of each animal
         # (its LAYERS menu -> Keep its points on its silhouette), and a point of no animal (Scene)
         # is never held
@@ -1517,7 +1512,6 @@ class MainWindow(QMainWindow):
         tl.addWidget(hairline())
         tl.addSpacing(8)
         tl.addWidget(self.btn_follow)
-        tl.addWidget(self.btn_mask)
         tl.addWidget(self.btn_autopause)
         tl.addWidget(self.btn_roi)
         tl.addStretch(1)
@@ -1536,8 +1530,8 @@ class MainWindow(QMainWindow):
         # least-needed first, only as far as the width requires.
         self._controls = controls
         self._compact_btns = [self.btn_add, self.btn_animal, self.btn_pan, self.btn_follow,
-                              self.btn_mask, self.btn_autopause, self.btn_roi]
-        self._compact_order = [self.btn_pan, self.btn_roi, self.btn_mask, self.btn_follow,
+                              self.btn_autopause, self.btn_roi]
+        self._compact_order = [self.btn_pan, self.btn_roi, self.btn_follow,
                                self.btn_autopause, self.btn_animal, self.btn_add]
         self._compact_icons = [self.btn_prev, self.btn_play, self.btn_next]
         for b in self._compact_icons:
@@ -2433,7 +2427,6 @@ class MainWindow(QMainWindow):
         self.btn_animal.setEnabled(has_video and not tracking)
         if tracking and self.btn_animal.isChecked():
             self.btn_animal.setChecked(False)
-        self.btn_mask.setEnabled(has_video)
         self.btn_skeleton.setEnabled(has_video and not tracking)
         self.btn_new_point.setEnabled(has_video and not tracking)
         self.btn_new_segment.setEnabled(has_video and not tracking)
@@ -6095,8 +6088,6 @@ class MainWindow(QMainWindow):
                 self.btn_animal.setChecked(True)
         elif chosen is acts["show_mask"]:
             a.shown = acts["show_mask"].isChecked()     # display state: view.json, not an edit (G154)
-            if a.shown and not self.btn_mask.isChecked():
-                self.btn_mask.setChecked(True)
             self._refresh_point_list()
             self._refresh_overlay()
         elif chosen is acts["hold"]:
@@ -9705,8 +9696,8 @@ class MainWindow(QMainWindow):
 
     def _mask_layers(self, s, f: int, midline: bool = True) -> list:
         """Every segment's silhouette on frame f, each in its colour, with its midline when shown
-        (G149): what `VideoCanvas.set_masks` draws. Empty with the silhouettes switched off."""
-        if s is None or not s.segments or not self.btn_mask.isChecked():
+        (G149): what `VideoCanvas.set_masks` draws. Each animal's LAYERS checkbox alone hides its own (G248)."""
+        if s is None or not s.segments:
             return []
         mid = midline and self.act_show_midline.isChecked()
         # an animal whose LAYERS checkbox is off is not drawn (G154)
@@ -11756,7 +11747,6 @@ class MainWindow(QMainWindow):
         st["track_all"] = self.act_track_all.isChecked()
         st["ahead_choice"] = self._ahead_choice                 # (G217) "" = ask
         st["marker_size"] = self.marker_spin.value()
-        st["show_mask"] = self.btn_mask.isChecked()
         st["mask_opacity"] = float(self._mask_opacity)
         st["show_midline"] = self.act_show_midline.isChecked()
         st["show_bones"] = self.act_show_bones.isChecked()
@@ -11779,7 +11769,6 @@ class MainWindow(QMainWindow):
         self.btn_follow.setChecked(bool(st.get("follow", False)))
         self.btn_autopause.setChecked(bool(st.get("autopause", True)))
         self.btn_roi.setChecked(bool(st.get("roi", True)))
-        self.btn_mask.setChecked(bool(st.get("show_mask", True)))
         pb = str(st.get("point_backend", "") or "")
         if pb == "alltracker" and not _alltracker_available():
             pb = "cotracker3"

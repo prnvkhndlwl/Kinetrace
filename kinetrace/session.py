@@ -84,7 +84,6 @@ DEFAULT_UI_STATE: dict = {
     "center_x": 0.0,         # scene point at the viewport center
     "center_y": 0.0,
     "user_zoomed": False,
-    "show_mask": True,       # animal silhouette overlay
     "epipolar": True,        # dashed guides from the other cameras for the selected landmark (needs a calibration)
     "mask_opacity": 0.35,
     "show_midline": True,
