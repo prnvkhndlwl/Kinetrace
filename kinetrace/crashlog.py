@@ -109,7 +109,17 @@ def _versions() -> str:
     return " | ".join(parts)
 
 
-_LOCK_TRIES = 200              # x 0.05 s: the ten seconds `_shared_lock` waits (tests shorten it)
+_LOCK_WAIT = 10.0              # seconds `_shared_lock` waits, by the clock (tests shorten it)
+
+
+def _lock_retry(deadline: float) -> bool:
+    """Pause before the next try, or False once the clock passed `deadline`.
+    By the clock, not by counting tries (X53): a busy computer's short sleeps
+    run long (20 x 0.05 s took 3 s on a CI Mac), which stretched ten seconds."""
+    if time.monotonic() >= deadline:
+        return False
+    time.sleep(0.05)
+    return True
 
 
 @contextmanager
@@ -123,25 +133,28 @@ def _shared_lock(path: Path):
     got = False
     try:
         fd = os.open(str(path), os.O_RDWR | os.O_CREAT)
+        deadline = time.monotonic() + _LOCK_WAIT
         if os.name == "nt":
             import msvcrt
-            for _ in range(_LOCK_TRIES):
+            while True:
                 try:
                     os.lseek(fd, 0, os.SEEK_SET)
                     msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
                     got = True
                     break
                 except OSError:
-                    time.sleep(0.05)
+                    if not _lock_retry(deadline):
+                        break
         else:
             import fcntl
-            for _ in range(_LOCK_TRIES):
+            while True:
                 try:
                     fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     got = True
                     break
                 except BlockingIOError:     # another window holds it: wait
-                    time.sleep(0.05)
+                    if not _lock_retry(deadline):
+                        break
                 except OSError:             # no locks on this file system (NFS without lockd): write unlocked
                     break
     except OSError:
