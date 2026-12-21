@@ -204,7 +204,7 @@ try:
         torch.cuda.is_available = lambda: False
         dv._mps_available = lambda t: False
         cases = [(None, "13.0", "no GPU found"),
-                 (("528.79", 528), "13.0", "driver 528.79 is too old (needs 580+"),
+                 (("528.79", 528), "13.0", "driver 528.79 is too old (needs 580 or newer)"),
                  (("596.59", 596), "13.0", "NVIDIA GPU present (driver 596.59), but PyTorch cannot use it"),
                  (("596.59", 596), None, "CPU build of PyTorch")]
         for drv, build, want in cases:

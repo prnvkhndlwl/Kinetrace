@@ -216,10 +216,10 @@ def _no_gpu_reason(torch) -> str:
         return "no GPU found"
     ver, major = drv
     if getattr(torch.version, "cuda", None) is None:
-        return "NVIDIA GPU present, but the CPU build of PyTorch is installed (see System Check)"
+        return "NVIDIA GPU present, but the CPU build of PyTorch was installed"
     if major and major < DRIVER_MIN:
-        return f"NVIDIA GPU present, but its driver {ver} is too old (needs {DRIVER_MIN}+; see System Check)"
-    return f"NVIDIA GPU present (driver {ver}), but PyTorch cannot use it (see System Check)"
+        return f"NVIDIA GPU present, but its driver {ver} is too old (needs {DRIVER_MIN} or newer)"
+    return f"NVIDIA GPU present (driver {ver}), but PyTorch cannot use it"
 
 
 def pick_device() -> tuple[str, str]:
