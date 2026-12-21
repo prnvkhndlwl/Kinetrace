@@ -528,18 +528,19 @@ else:
                                "fcntl.flock(fd, fcntl.LOCK_EX)\n"
                                "print('held', flush=True)\n"
                                "time.sleep(6)\n", _lock], stdout=subprocess.PIPE, text=True)
-    saved_tries = crashlog._LOCK_TRIES
+    saved_wait = crashlog._LOCK_WAIT
     try:
         assert holder.stdout.readline().strip() == "held", "the other process holds the lock"
-        crashlog._LOCK_TRIES = 20
+        crashlog._LOCK_WAIT = 1.0
         t0 = time.perf_counter()
         with crashlog._shared_lock(_lock):
             waited = time.perf_counter() - t0
-        assert 0.5 < waited < 2.5, f"given up after the tries (~1 s), waited {waited:.1f} s"
+        # by the clock (X53): one last pause can overrun the second, a busy CI Mac's 20 counted tries took 3 s
+        assert 0.9 < waited < 2.5, f"given up after about 1 s by the clock, waited {waited:.1f} s"
     finally:
-        crashlog._LOCK_TRIES = saved_tries
+        crashlog._LOCK_WAIT = saved_wait
         holder.kill()
         holder.wait()
-    ok(f"a real flock held by another process: given up after {waited:.1f} s (20 tries)")
+    ok(f"a real flock held by another process: given up after {waited:.1f} s (1 s by the clock)")
 
 print("verify_portable PASSED")

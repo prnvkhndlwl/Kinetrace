@@ -292,7 +292,7 @@ assert r.returncode == 0, (r.returncode, r.stdout[-500:], r.stderr[-1500:])
 assert "==== Kinetrace child started" in log and "ended normally" in log and "  ERROR  " not in log, log[-1500:]
 print("the real main() starts, attaches the window, closes and ends its session OK")
 
-# (X48) Mac / Linux: a log lock another window holds is given up after the tries, as on Windows (it used to
+# (X48) Mac / Linux: a log lock another window holds is given up after the wait, as on Windows (it used to
 # wait as long as the other window held it). Emulated here on every OS: os.name "posix" and a stand-in fcntl
 # whose blocking call would wait (it raises after 5 s instead, so the old code fails rather than hangs); the
 # real two-process check runs on the Ubuntu pull-request job (verify_portable [7]).
@@ -315,8 +315,8 @@ def _flock(fd, op):
 
 _fake = types.SimpleNamespace(LOCK_SH=1, LOCK_EX=2, LOCK_NB=4, LOCK_UN=8, flock=_flock)
 _lockfile = os.path.join(OUT, "posix.lock")
-_saved = (os.name, sys.modules.get("fcntl"), getattr(crashlog, "_LOCK_TRIES", None))
-os.name, sys.modules["fcntl"], crashlog._LOCK_TRIES = "posix", _fake, 20
+_saved = (os.name, sys.modules.get("fcntl"), getattr(crashlog, "_LOCK_WAIT", None))
+os.name, sys.modules["fcntl"], crashlog._LOCK_WAIT = "posix", _fake, 1.0
 try:
     t0 = time.perf_counter()
     try:
@@ -325,6 +325,19 @@ try:
     except RuntimeError as e:
         waited, err = time.perf_counter() - t0, str(e)
     gave_up = not err and 0.5 < waited < 3.0 and _fake.LOCK_UN not in calls
+    # (X53) a busy computer's short sleeps run long (a CI Mac: 20 x 0.05 s took 3 s): the wait is by the clock,
+    # so a 3x slow sleep still gives up after about the second (counting 20 tries took 3 s with these sleeps; the
+    # app's 200 tries, 30 s)
+    _real_time = crashlog.time
+    crashlog.time = types.SimpleNamespace(monotonic=_real_time.monotonic,
+                                          sleep=lambda s: _real_time.sleep(3 * s))
+    try:
+        t0 = time.perf_counter()
+        with crashlog._shared_lock(_lockfile):
+            slow_waited = time.perf_counter() - t0
+    finally:
+        crashlog.time = _real_time
+    slow_gave_up = 0.9 < slow_waited < 1.5 and _fake.LOCK_UN not in calls
     held["on"], calls[:] = False, []
     with crashlog._shared_lock(_lockfile):
         got = list(calls)
@@ -341,12 +354,13 @@ finally:
     else:
         sys.modules["fcntl"] = _saved[1]
     if _saved[2] is None:
-        del crashlog._LOCK_TRIES
+        del crashlog._LOCK_WAIT
     else:
-        crashlog._LOCK_TRIES = _saved[2]
-assert gave_up, f"Mac / Linux: a held log lock is given up after the tries: waited {waited:.1f} s {err}"
+        crashlog._LOCK_WAIT = _saved[2]
+assert gave_up, f"Mac / Linux: a held log lock is given up after the wait: waited {waited:.1f} s {err}"
+assert slow_gave_up, f"slow sleeps (a busy computer) do not stretch the wait: {slow_waited:.1f} s, not ~1 s"
 assert got == [_fake.LOCK_EX | _fake.LOCK_NB] and released, (got, calls)
 assert no_locks_wait < 0.3, f"a file system without locks is not waited on: {no_locks_wait:.1f} s"
-print(f"Mac / Linux (emulated): a held log lock is given up after {waited:.1f} s (20 tries), a free one "
+print(f"Mac / Linux (emulated): a held log lock is given up after {waited:.1f} s (1 s by the clock), a free one "
       "is taken at once and released (X48) OK")
 print("verify_crashlog PASSED")
