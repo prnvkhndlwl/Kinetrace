@@ -207,6 +207,21 @@ def compare(torch=None) -> dict:
         return d
 
 
+def _no_gpu_reason(torch) -> str:
+    """Why PyTorch sees no GPU, in a few words for the status line. An NVIDIA
+    card with a driver older than the CUDA build needs is NOT 'no GPU': the
+    user would never think of updating the driver (G249)."""
+    drv = nvidia_driver()
+    if drv is None:
+        return "no GPU found"
+    ver, major = drv
+    if getattr(torch.version, "cuda", None) is None:
+        return "NVIDIA GPU present, but the CPU build of PyTorch was installed"
+    if major and major < DRIVER_MIN:
+        return f"NVIDIA GPU present, but its driver {ver} is too old (needs {DRIVER_MIN} or newer)"
+    return f"NVIDIA GPU present (driver {ver}), but PyTorch cannot use it"
+
+
 def pick_device() -> tuple[str, str]:
     """(torch device string, one-line label for the status bar).
 
@@ -231,7 +246,7 @@ def pick_device() -> tuple[str, str]:
             return "cpu", f"cpu (chosen with KINETRACE_DEVICE; the {gpu_name} is available)"
         return "cpu", "cpu (chosen with KINETRACE_DEVICE)"
     if gpu is None:
-        return "cpu", "cpu: no GPU found - tracking works but is several times slower"
+        return "cpu", "cpu: " + _no_gpu_reason(torch) + " - tracking works but is several times slower"
     c = compare(torch)
     if c.get("gpu_ms") is None:
         return "cpu", f"cpu: the {gpu_name} could not run the models ({c.get('error', 'unknown error')})"

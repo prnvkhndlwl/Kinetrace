@@ -194,8 +194,30 @@ try:
         c = dv.compare(torch)
         assert c["gpu"] is None and c["cpu_ms"] and c["gpu_ms"] is None
         d, label = dv.pick_device()
-        assert d == "cpu" and label.startswith("cpu: no GPU"), label
-        ok("no GPU here: the CPU, measured and said")
+        assert d == "cpu" and label.startswith("cpu: ") and "several times slower" in label, label
+        ok(f"no usable GPU here: the CPU, measured and said ({label})")
+    # (G249) PyTorch sees no GPU: the status line says WHY, never "no GPU found" for an NVIDIA card that is
+    # there (a driver older than the CUDA build read "no GPU found" and the user never updated the driver)
+    real_cuda, real_mps, real_drv = torch.cuda.is_available, dv._mps_available, dv.nvidia_driver
+    real_build = torch.version.cuda
+    try:
+        torch.cuda.is_available = lambda: False
+        dv._mps_available = lambda t: False
+        cases = [(None, "13.0", "no GPU found"),
+                 (("528.79", 528), "13.0", "driver 528.79 is too old (needs 580 or newer)"),
+                 (("596.59", 596), "13.0", "NVIDIA GPU present (driver 596.59), but PyTorch cannot use it"),
+                 (("596.59", 596), None, "CPU build of PyTorch")]
+        for drv, build, want in cases:
+            dv.nvidia_driver = lambda drv=drv: drv
+            torch.version.cuda = build
+            d, label = dv.pick_device()
+            assert d == "cpu" and label.startswith("cpu: ") and want in label, (drv, build, label)
+            assert (drv is None) == ("no GPU found" in label), label
+            assert label.isascii(), "the status line is printed to cp1252 consoles"
+    finally:
+        torch.cuda.is_available, dv._mps_available, dv.nvidia_driver = real_cuda, real_mps, real_drv
+        torch.version.cuda = real_build
+    ok("no GPU for PyTorch: 'no GPU found' only without an NVIDIA driver; else the reason")
     # (X49) two callers at once on a first start (the tracker and System Check): ONE measurement per
     # device, never two overlapping CPU timings that slow each other
     import threading
